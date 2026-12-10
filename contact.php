@@ -1,0 +1,5 @@
+<?php
+require_once 'config.php';require_once 'functions.php';
+if($_SERVER['REQUEST_METHOD']==='POST'){$d=[trim($_POST['name']??''),trim($_POST['email']??''),trim($_POST['subject']??''),trim($_POST['message']??'')];if($d[0]&&$d[3]){$pdo->prepare("INSERT INTO contact_messages(name,email,subject,message) VALUES(?,?,?,?)")->execute($d);flash('Your message has been received.');}else flash('Name and message are required.','error');redirect_to('contact.php');}
+$page='Contact';require 'header.php';?>
+<div class="page-title"><div><div class="eyebrow">GET IN TOUCH</div><h1>Contact the Club</h1><p>Send a message to the club team.</p></div></div><section class="panel form-panel" style="max-width:650px;position:static"><form method="post"><input type="hidden" name="csrf" value="<?=e(csrf_token())?>"><label>Your name *</label><input name="name" required><label>Email</label><input type="email" name="email"><label>Subject</label><input name="subject"><label>Message *</label><textarea name="message" rows="6" required></textarea><button class="btn primary">Send Message</button></form></section><?php require 'footer.php';?>

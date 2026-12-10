@@ -1,0 +1,13 @@
+<?php
+require_once 'config.php';require_once 'functions.php';
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ $date=$_POST['attendance_date']??date('Y-m-d');$ids=$_POST['player_id']??[];$statuses=$_POST['status']??[];
+ foreach($ids as $id){$id=(int)$id;$st=$statuses[$id]??'Present';if(in_array($st,['Present','Absent','Late'],true)){$q=$pdo->prepare("INSERT INTO attendance(player_id,attendance_date,attendance_status) VALUES(?,?,?) ON DUPLICATE KEY UPDATE attendance_status=VALUES(attendance_status)");$q->execute([$id,$date,$st]);}}
+ flash('Attendance saved for '.count($ids).' players.');redirect_to('attendance.php?date='.$date);
+}
+$date=$_GET['date']??date('Y-m-d');$players=$pdo->query("SELECT p.id,p.full_name,p.jersey_no,t.name team_name,a.attendance_status FROM players p LEFT JOIN teams t ON t.id=p.team_id LEFT JOIN attendance a ON a.player_id=p.id AND a.attendance_date=".$pdo->quote($date)." WHERE p.status='Active' ORDER BY t.name,p.full_name")->fetchAll();
+$history=$pdo->prepare("SELECT a.*,p.full_name,p.jersey_no FROM attendance a JOIN players p ON p.id=a.player_id WHERE attendance_date=? ORDER BY p.full_name LIMIT 30");$history->execute([$date]);$page='Attendance';require 'header.php';
+?>
+<div class="page-title"><div><div class="eyebrow">TEAM DISCIPLINE</div><h1>Attendance</h1><p>Record daily training and session attendance.</p></div></div>
+<section class="panel"><form method="get" class="inline-form"><label>Attendance date</label><input type="date" name="date" value="<?=e($date)?>"><button class="btn ghost">Load date</button></form><?php if(!$players):?><div class="empty-state"><h3>No active players</h3><p>Add players before taking attendance.</p><a class="btn primary" href="players.php">Add players</a></div><?php else:?><form method="post"><input type="hidden" name="csrf" value="<?=e(csrf_token())?>"><input type="hidden" name="attendance_date" value="<?=e($date)?>"><div class="table-wrap"><table><thead><tr><th>Player</th><th>Team</th><th>Attendance</th></tr></thead><tbody><?php foreach($players as $p):?><tr><td><?=e($p['full_name'])?> <span class="muted">#<?=e($p['jersey_no'])?></span><input type="hidden" name="player_id[]" value="<?=$p['id']?>"></td><td><?=e($p['team_name']??'Unassigned')?></td><td><select name="status[<?=$p['id']?>]"><?php foreach(['Present','Absent','Late'] as $v):?><option <?=($p['attendance_status']??'Present')===$v?'selected':''?>><?=$v?></option><?php endforeach;?></select></td></tr><?php endforeach;?></tbody></table></div><button class="btn primary">Save Attendance</button></form><?php endif;?></section>
+<?php require 'footer.php'; ?>
